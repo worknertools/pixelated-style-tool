@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Type play</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=600, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pattern Generator - Digital Pixel Edition</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.2/p5.js"></script>
+    <style>
+        /* 基础环境设定 */
+        * { -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box; }
+        body { 
+            background: #e0e0d8; color: #444; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            margin: 0; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; 
+            -webkit-justify-content: center; justify-content: center; min-height: 100vh; padding: 30px; 
+            -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
+        }
+        .main-container { display: -webkit-flex; display: flex; -webkit-flex-direction: row; flex-direction: row; gap: 80px; align-items: flex-start; opacity: 0; transition: opacity 0.4s ease-in-out; }
+        .main-container.ready { opacity: 1; }
+        
+        #canvas-container { line-height: 0; background: #f7f4f0; border: none; }
+        canvas { display: block; border: none; }
+        
+        .side-panel { width: 300px; height: 800px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; gap: 18px; }
+        #grid-preview-box { width: 100%; height: 180px; background: #f7f4f0; position: relative; overflow: hidden; border: 1px solid #dcd7cf; cursor: default; }
+        .side-panel h2 { margin: 20px 0 0 0; font-size: 20px; font-weight: 300; letter-spacing: 4px; color: #8a7d6a; text-align: center; }
+        
+        .controls { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; gap: 14px; }
+        .control-group { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; gap: 6px; }
+        .label-row { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; margin-bottom: 2px; }
+        .label-text { font-size: 10px; font-weight: bold; color: #8a7d6a; text-transform: uppercase; }
+        label { font-size: 10px; font-weight: bold; color: #8a7d6a; text-transform: uppercase; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; }
+        
+        .color-ui-wrap { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; gap: 8px; font-size: 10px; font-weight: bold; color: #8a7d6a; }
+        .color-picker-custom { -webkit-appearance: none; -moz-appearance: none; appearance: none; width: 18px; height: 18px; border: none; border-radius: 50%; cursor: pointer; background: none; padding: 0; overflow: hidden; }
+        .color-picker-custom::-webkit-color-swatch-wrapper { padding: 0; }
+        .color-picker-custom::-webkit-color-swatch { border: 1px solid #dcd7cf; border-radius: 50%; }
+        
+        #eye-toggle-btn { width: 20px; height: 20px; cursor: pointer; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; color: #8a7d6a; -webkit-user-select: none; user-select: none; }
+        #eye-toggle-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+        .custom-upload-box { width: 100%; height: 40px; cursor: pointer; background: #fdfcfb; border: 1px solid #dcd7cf; font-size: 11px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; position: relative; color: #444; }
+        #clear-img { color: #8a7d6a; font-size: 16px; position: absolute; right: 12px; cursor: pointer; display: none; }
+        
+        select { 
+            -webkit-appearance: none; -moz-appearance: none; appearance: none; 
+            background: #fdfcfb; border: 1px solid #dcd7cf; color: #444; font-size: 11px; 
+            outline: none; cursor: pointer; width: 100%; height: 40px; 
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a7d6a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 12px center; background-size: 12px; text-align: center;
+        }
+
+        .val-display { color: #b5a48b; font-family: "Courier New", Courier, monospace; font-size: 11px; }
+
+        input[type="range"] { -webkit-appearance: none; width: 100%; background: transparent; height: 16px; cursor: pointer;}
+        input[type="range"]::-webkit-slider-runnable-track { background: #ffffff; height: 1px; }
+        input[type="range"]::-webkit-slider-thumb { 
+            -webkit-appearance: none; height: 10px; width: 10px; 
+            background: #8a7d6a; border-radius: 50%; margin-top: -4.5px; border: none; 
+        }
+        
+        button { 
+            padding: 14px; cursor: pointer; background: #8a7d6a; 
+            color: white; border: none; font-size: 11px; letter-spacing: 2px; 
+            transition: background 0.2s; text-transform: uppercase; -webkit-tap-highlight-color: transparent; 
+        }
+        button:hover { background: #b5a48b; }
+        .btn-group { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; gap: 10px; margin-top: auto; }
+        .save-row { display: -webkit-flex; display: flex; gap: 10px; }
+        .save-row button { -webkit-flex: 1; flex: 1; }
+        .export-group button { background: #444; }
+    </style>
+</head>
+<body>
+<div class="main-container" id="main-app-container">
+    <div id="canvas-container"></div>
+    <div class="side-panel">
+        <div id="grid-preview-box"></div>
+        <h2>DIGITAL PIXEL</h2>
+        <div class="controls">
+            <div class="control-group">
+                <div class="label-row">
+                    <div class="label-text">1. 背景与源图 SOURCE</div>
+                    <div class="color-ui-wrap">
+                        <div id="eye-toggle-btn" onclick="toggleTextVisibility(event)">
+                            <svg id="eye-svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        </div>
+                        <span>BG</span>
+                        <input type="color" id="bgColorPicker" class="color-picker-custom" value="#F7F4F0">
+                    </div>
+                </div>
+                <div class="custom-upload-box" onclick="document.getElementById('imgInput').click()">
+                    <input type="file" id="imgInput" accept="image/*" style="display:none">
+                    <span id="file-name-display">上传自定义图 SOURCE</span>
+                    <span id="clear-img" onclick="clearImage(event)">✕</span>
+                </div>
+                <label style="margin-top: 6px; margin-bottom: 2px;">2. 风格预设 STYLE PRESET</label>
+                <select id="styleSelect">
+                    <option value="AESTHETIC">几何美学模式 (固定 10 色)</option>
+                    <option value="CHART">专业图纸模式 (提取图片色)</option>
+                    <option value="VIBRANT">高饱和像素 (数字生成色)</option>
+                </select>
+            </div>
+            <div class="control-group" id="colorNumGroup" style="display:none">
+                <label>3. 颜色数量 COLORS <span class="val-display" id="val-colorNum">8</span></label>
+                <input type="range" id="colorNum" min="2" max="12" value="8">
+            </div>
+            <div class="control-group">
+                <label>4. 颗粒密度 DENSITY <span class="val-display" id="val-density">25</span></label>
+                <input type="range" id="density" min="8" max="35" value="25">
+            </div>
+            <div class="control-group">
+                <label>5. 缩放范围 ZOOM <span class="val-display" id="val-zoom">100%</span></label>
+                <input type="range" id="zoom" min="20" max="150" value="100">
+            </div>
+            <div class="control-group">
+                <label>6. 抠图阈值 THRESHOLD <span class="val-display" id="val-threshold">40</span></label>
+                <input type="range" id="threshold" min="5" max="150" value="40">
+            </div>
+            <div class="control-group">
+                <label>7. 图形间距 SPACING <span class="val-display" id="val-spacing">0%</span></label>
+                <input type="range" id="spacing" min="0" max="80" value="0">
+            </div>
+            <div class="control-group">
+                <label>8. 图形形状 SHAPE</label>
+                <select id="shapeSelect">
+                    <option value="SQUARE">经典像素 (SQUARE)</option>
+                    <option value="CIRCLE">圆点图形 (DOT)</option>
+                </select>
+            </div>
+        </div>
+        <div class="btn-group">
+            <div class="save-row">
+                <button onclick="randomizeBG()">随机背景</button>
+                <button onclick="randomizeShapeColor()">随机图形</button>
+            </div>
+            <div class="save-row export-group">
+                <button onclick="exportFile('jpg')">JPG</button>
+                <button onclick="exportFile('png')">PNG</button>
+                <button onclick="exportSVG()">SVG</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+let img = null, rawSourceImg = null, buffer, currentFileType = "";
+let densitySlider, zoomSlider, thresholdSlider, bgColorPicker, styleSelect, colorNumSlider, spacingSlider, shapeSelect;
+let globalOffsetX = 0, globalOffsetY = 0, showNumbers = true, isUpdatePending = false, manualPalette = null;
+
+const REF_PALETTE = [
+    { id: 1, color: [249, 213, 229] }, { id: 2, color: [238, 127, 179] }, { id: 3, color: [155, 142, 219] },
+    { id: 4, color: [193, 179, 240] }, { id: 5, color: [253, 242, 137] }, { id: 6, color: [236, 93, 158] },
+    { id: 7, color: [122, 102, 240] }, { id: 8, color: [67, 56, 202] }, { id: 9, color: [248, 113, 113] }, { id: 10, color: [22, 101, 52] }
+];
+
+function setup() {
+    pixelDensity(1);
+    let cnv = createCanvas(600, 800);
+    cnv.parent('canvas-container');
+    
+    styleSelect = select('#styleSelect');
+    shapeSelect = select('#shapeSelect');
+    colorNumSlider = select('#colorNum');
+    densitySlider = select('#density');
+    zoomSlider = select('#zoom');
+    thresholdSlider = select('#threshold');
+    spacingSlider = select('#spacing');
+    bgColorPicker = select('#bgColorPicker');
+
+    const sliders = [densitySlider, zoomSlider, thresholdSlider, colorNumSlider, spacingSlider];
+    const updateUI = () => {
+        select('#val-density').html(densitySlider.value());
+        select('#val-zoom').html(zoomSlider.value() + "%");
+        select('#val-threshold').html(thresholdSlider.value());
+        select('#val-colorNum').html(colorNumSlider.value());
+        select('#val-spacing').html(spacingSlider.value() + "%");
+        select('#colorNumGroup').style('display', (styleSelect.value() !== 'AESTHETIC' ? 'flex' : 'none'));
+        if(rawSourceImg && !isUpdatePending) {
+            isUpdatePending = true;
+            requestAnimationFrame(() => { reProcessAll(); isUpdatePending = false; });
+        }
+    };
+
+    sliders.forEach(s => s.input(updateUI));
+    styleSelect.changed(updateUI);
+    shapeSelect.changed(updateUI);
+    select('#imgInput').changed(handleFile);
+    initGridPreview();
+    document.getElementById('main-app-container').classList.add('ready');
+}
+
+function toggleTextVisibility(e) {
+    if (e) { e.stopPropagation(); e.preventDefault(); }
+    showNumbers = !showNumbers;
+    const svg = document.getElementById('eye-svg');
+    if (showNumbers) {
+        svg.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+        document.getElementById('eye-toggle-btn').style.color = "#8a7d6a";
+    } else {
+        svg.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+        document.getElementById('eye-toggle-btn').style.color = "#ccc";
+    }
+    if (rawSourceImg) processImage();
+}
+
+function handleFile(e) {
+    if (e.target.files && e.target.files[0]) {
+        const file = e.target.files[0];
+        currentFileType = file.type; 
+        let displayTitle = file.name.length > 10 ? file.name.substring(0, 7) + "..." : file.name;
+        let reader = new FileReader();
+        reader.onload = (ev) => {
+            loadImage(ev.target.result, (loaded) => {
+                rawSourceImg = loaded;
+                globalOffsetX = 0; globalOffsetY = 0; 
+                reProcessAll();
+                select('#file-name-display').html(displayTitle);
+                document.getElementById('clear-img').style.display = 'block';
+            });
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function reProcessAll() {
+    if(!rawSourceImg) return;
+    if (currentFileType === "image/png") {
+        img = rawSourceImg;
+    } else {
+        img = applyAutoCutout(rawSourceImg);
+    }
+    processImage();
+}
+
+function applyAutoCutout(sourceImg) {
+    let scanW = sourceImg.width > 400 ? 400 : sourceImg.width;
+    let scanH = Math.round(sourceImg.height * (scanW / sourceImg.width));
+    let pg = createGraphics(scanW, scanH);
+    pg.image(sourceImg, 0, 0, scanW, scanH);
+    pg.loadPixels();
+    const thresh = parseInt(thresholdSlider.value());
+    const corners = [[pg.pixels[0],pg.pixels[1],pg.pixels[2]], [pg.pixels[(scanW-1)*4],pg.pixels[(scanW-1)*4+1],pg.pixels[(scanW-1)*4+2]]];
+    let minX = scanW, minY = scanH, maxX = 0, maxY = 0, found = false;
+    for (let y = 0; y < scanH; y++) {
+        for (let x = 0; x < scanW; x++) {
+            let i = (y * scanW + x) * 4;
+            if(pg.pixels[i+3] < 50) continue;
+            let isBg = false;
+            for(let c of corners) if(Math.abs(pg.pixels[i]-c[0])<thresh && Math.abs(pg.pixels[i+1]-c[1])<thresh && Math.abs(pg.pixels[i+2]-c[2])<thresh) { isBg = true; break; }
+            if (!isBg) { if(x<minX) minX=x; if(x>maxX) maxX=x; if(y<minY) minY=y; if(y>maxY) maxY=y; found = true; } else pg.pixels[i+3]=0;
+        }
+    }
+    pg.updatePixels();
+    if(found) {
+        let sw=maxX-minX+1, sh=maxY-minY+1, cropper = createGraphics(sw, sh);
+        cropper.image(pg, 0, 0, sw, sh, minX, minY, sw, sh);
+        return cropper;
+    }
+    return pg;
+}
+
+function processImage() {
+    if (!img) return;
+    const res = parseInt(densitySlider.value()), mode = styleSelect.value();
+    const shapeMode = shapeSelect.value(), gapFac = 1 - (parseInt(spacingSlider.value()) / 100);
+    const h = Math.floor(res * (img.height / img.width));
+    const totalW = 1200;
+    const targetH = Math.floor(h * (totalW/res));
+    
+    if(!buffer || buffer.width !== totalW) buffer = createGraphics(totalW, targetH);
+    buffer.clear(); 
+    buffer.noSmooth();
+    
+    let temp = createGraphics(res, h); 
+    temp.image(img, 0, 0, res, h); 
+    temp.loadPixels();
+    
+    let gridX = new Int32Array(res + 1);
+    for(let x=0; x<=res; x++) gridX[x] = Math.round(x * totalW / res);
+    let gridY = new Int32Array(h + 1);
+    for(let y=0; y<=h; y++) gridY[y] = Math.round(y * targetH / h);
+
+    let palette = manualPalette || (mode === 'AESTHETIC' ? REF_PALETTE : []);
+    if (!manualPalette && mode !== 'AESTHETIC') {
+        let count = parseInt(colorNumSlider.value());
+        if(mode === 'CHART') {
+            let step = Math.floor(temp.pixels.length / (count * 4));
+            for(let i=0; i<temp.pixels.length && palette.length < count; i+=step*4) if(temp.pixels[i+3]>128) palette.push({id:palette.length+1, color:[temp.pixels[i],temp.pixels[i+1],temp.pixels[i+2]]});
+        } else {
+            for(let i=0; i<count; i++) {
+                colorMode(HSL, 360, 100, 100); let c = color((i*(360/count))%360, 75, 50);
+                palette.push({id:i+1, color:[red(c),green(c),blue(c)]}); colorMode(RGB, 255);
+            }
+        }
+    }
+
+    buffer.textAlign(CENTER, CENTER); buffer.textFont('Arial'); buffer.textStyle(BOLD); 
+    buffer.textSize((totalW/res) * 0.48);
+    buffer.noStroke();
+    
+    for (let y = 0; y < h; y++) {
+        const yS = gridY[y], yE = gridY[y+1], bH = yE - yS;
+        for (let x = 0; x < res; x++) {
+            let i = (y * res + x) * 4; if (temp.pixels[i+3] < 128) continue;
+            let r = temp.pixels[i], g = temp.pixels[i+1], b = temp.pixels[i+2];
+            let best = 0, minDist = Infinity;
+            for(let j=0; j<palette.length; j++) { let p = palette[j].color; let d = (r-p[0])**2+(g-p[1])**2+(b-p[2])**2; if(d<minDist){ minDist=d; best=j; } }
+            let f = palette[best] || {id:'?', color:[0,0,0]};
+            
+            const xS = gridX[x], xE = gridX[x+1], bW = xE - xS;
+            buffer.fill(f.color[0], f.color[1], f.color[2]);
+            
+            if(shapeMode === 'CIRCLE') { 
+                let d = Math.min(bW, bH) * gapFac;
+                let cx = xS + bW/2, cy = yS + bH/2;
+                buffer.ellipse(cx, cy, d, d); 
+                if (showNumbers) { buffer.fill((0.299*f.color[0]+0.587*f.color[1]+0.114*f.color[2]) < 128 ? 255 : 0); buffer.text(f.id, cx, cy); }
+            } else { 
+                let dW = Math.round(bW * gapFac), dH = Math.round(bH * gapFac);
+                let offX = (bW - dW)/2, offY = (bH - dH)/2;
+                let bleed = (gapFac === 1) ? 1 : 0;
+                buffer.rect(xS + offX, yS + offY, dW + bleed, dH + bleed); 
+                if (showNumbers) { buffer.fill((0.299*f.color[0]+0.587*f.color[1]+0.114*f.color[2]) < 128 ? 255 : 0); buffer.text(f.id, xS + bW/2, yS + bH/2); }
+            }
+        }
+    }
+}
+
+function draw() {
+    background(bgColorPicker.value());
+    if (buffer) {
+        let z = zoomSlider.value() / 100; push(); 
+        translate(width/2 + globalOffsetX * 3.5, height/2 + globalOffsetY * 3.5); 
+        imageMode(CENTER); image(buffer, 0, 0, 420*z, (420*z)*(buffer.height/buffer.width)); pop();
+    }
+}
+
+function randomizeBG() { bgColorPicker.value('#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0')); }
+function randomizeShapeColor() {
+    let mode = styleSelect.value(), count = (mode === 'AESTHETIC') ? 10 : parseInt(colorNumSlider.value());
+    manualPalette = [];
+    for(let i=0; i<count; i++) manualPalette.push({id:i+1, color:[Math.floor(Math.random()*256),Math.floor(Math.random()*256),Math.floor(Math.random()*256)]});
+    processImage();
+}
+
+function exportFile(fmt) {
+    if (!img) return;
+    const res = parseInt(densitySlider.value()), mode = styleSelect.value(), shapeMode = shapeSelect.value();
+    const gapFac = 1 - (parseInt(spacingSlider.value()) / 100);
+    let z = zoomSlider.value() / 100;
+    
+    const out = createGraphics(3508, 4677);
+    out.noSmooth(); 
+    if (fmt === 'jpg') out.background(bgColorPicker.value()); else out.clear();
+
+    const h = Math.floor(res * (img.height / img.width));
+    let tW = Math.floor(2450 * z);
+    if (h * (tW/res) > 4200) { z *= (4200 / (h * (tW/res))); tW = Math.floor(2450 * z); }
+    let tH = Math.floor(h * (tW/res));
+
+    let gridX = new Int32Array(res + 1);
+    for(let x=0; x<=res; x++) gridX[x] = Math.round(x * tW / res);
+    let gridY = new Int32Array(h + 1);
+    for(let y=0; y<=h; y++) gridY[y] = Math.round(y * tH / h);
+
+    const tx = 3508 / 2 + globalOffsetX * 3.5 * (3508 / 600) - tW / 2;
+    const ty = 4677 / 2 + globalOffsetY * 3.5 * (4677 / 800) - tH / 2;
+
+    let temp = createGraphics(res, h); temp.image(img, 0, 0, res, h); temp.loadPixels();
+    let palette = manualPalette || (mode === 'AESTHETIC' ? REF_PALETTE : []);
+
+    out.push();
+    out.translate(tx, ty);
+    out.textAlign(CENTER, CENTER); out.textFont('Arial'); out.textStyle(BOLD); 
+    out.textSize((tW/res) * 0.48);
+    out.noStroke();
+    
+    for (let y = 0; y < h; y++) {
+        const yS = gridY[y], yE = gridY[y+1], bH = yE - yS;
+        for (let x = 0; x < res; x++) {
+            let i = (y * res + x) * 4; if (temp.pixels[i + 3] < 128) continue;
+            let r = temp.pixels[i], g = temp.pixels[i + 1], b = temp.pixels[i + 2];
+            let best = 0, minDist = Infinity;
+            for (let j = 0; j < palette.length; j++) {
+                let p = palette[j].color;
+                let d = (r - p[0]) ** 2 + (g - p[1]) ** 2 + (b - p[2]) ** 2;
+                if (d < minDist) { minDist = d; best = j; }
+            }
+            let f = palette[best];
+            const xS = gridX[x], xE = gridX[x+1], bW = xE - xS;
+
+            out.fill(f.color[0], f.color[1], f.color[2]);
+            if (shapeMode === 'CIRCLE') {
+                let d = Math.min(bW, bH) * gapFac;
+                let cx = xS + bW/2, cy = yS + bH/2;
+                out.ellipse(cx, cy, d, d);
+                if (showNumbers) {
+                    out.fill((0.299 * f.color[0] + 0.587 * f.color[1] + 0.114 * f.color[2]) < 128 ? 255 : 0);
+                    out.text(f.id, cx, cy + out.textAscent() * 0.12); 
+                }
+            } else {
+                let dW = Math.round(bW * gapFac), dH = Math.round(bH * gapFac);
+                let bleed = (gapFac === 1) ? 1 : 0;
+                out.rect(xS + (bW-dW)/2, yS + (bH-dH)/2, dW + bleed, dH + bleed);
+                if (showNumbers) {
+                    out.fill((0.299 * f.color[0] + 0.587 * f.color[1] + 0.114 * f.color[2]) < 128 ? 255 : 0);
+                    out.text(f.id, xS + bW/2, yS + bH/2 + out.textAscent() * 0.12); 
+                }
+            }
+        }
+    }
+    out.pop();
+    save(out, `Pattern_Seamless_${Date.now()}.${fmt}`);
+}
+
+function exportSVG() {
+    if (!img || !buffer) return;
+    const res = parseInt(densitySlider.value()), mode = styleSelect.value(), shapeMode = shapeSelect.value();
+    const gapVal = parseInt(spacingSlider.value());
+    const gapFac = 1 - (gapVal / 100);
+    const h = Math.floor(res*(img.height/img.width));
+    let z = zoomSlider.value()/100;
+    let tW = 420*z;
+    if (h * (tW/res) > 700) { z *= (700/(h * (tW/res))); tW = 420*z; }
+    let tH = h * (tW/res);
+
+    const tx = 600/2 + globalOffsetX*3.5 - tW/2, ty = 800/2 + globalOffsetY*3.5 - tH/2;
+    
+    let temp = createGraphics(res, h); temp.image(img, 0, 0, res, h); temp.loadPixels();
+    let palette = manualPalette || (mode === 'AESTHETIC' ? REF_PALETTE : []);
+    
+    let pathMap = {}; 
+    let textData = ""; 
+
+    for (let y = 0; y < h; y++) {
+        let yS = Math.round(y * tW / res), yE = Math.round((y + 1) * tW / res), bH = yE - yS;
+        for (let x = 0; x < res; x++) {
+            let i = (y*res+x)*4; if (temp.pixels[i+3]<128) continue;
+            let r=temp.pixels[i], g=temp.pixels[i+1], b=temp.pixels[i+2];
+            let best=0, minDist=Infinity;
+            for(let j=0; j<palette.length; j++){ 
+                let p=palette[j].color; 
+                let d=(r-p[0])**2+(g-p[1])**2+(b-p[2])**2; 
+                if(d<minDist){minDist=d; best=j;}
+            }
+            let f = palette[best];
+            let colorKey = `rgb(${f.color[0]},${f.color[1]},${f.color[2]})`;
+            if(!pathMap[colorKey]) pathMap[colorKey] = "";
+
+            let xS = Math.round(x * tW / res), xE = Math.round((x + 1) * tW / res), bW = xE - xS;
+
+            if(shapeMode === 'CIRCLE') {
+                let d = Math.min(bW, bH) * gapFac;
+                let rv = d / 2;
+                let cx = xS + bW/2, cy = yS + bH/2;
+                // 关键修复：使用精准的a弧线指令，直径d严禁超过最小边，确保绝对不重叠
+                pathMap[colorKey] += `M${(cx-rv).toFixed(2)},${cy.toFixed(2)}a${rv.toFixed(2)},${rv.toFixed(2)} 0 1,0 ${d.toFixed(2)},0 a${rv.toFixed(2)},${rv.toFixed(2)} 0 1,0 -${d.toFixed(2)},0 `;
+                if (showNumbers) {
+                    let txtCol = (0.299*f.color[0]+0.587*f.color[1]+0.114*f.color[2])<128?'#FFF':'#000';
+                    textData += `<text x="${cx}" y="${cy}" dy=".31em" fill="${txtCol}" font-size="${(bW*gapFac*0.48).toFixed(2)}" text-anchor="middle">${f.id}</text>`;
+                }
+            } else {
+                let dW = Math.round(bW * gapFac), dH = Math.round(bH * gapFac);
+                let px = xS + (bW-dW)/2, py = yS + (bH-dH)/2;
+                pathMap[colorKey] += `M${px},${py}h${dW}v${dH}h-${dW}z `;
+                if (showNumbers) {
+                    let txtCol = (0.299*f.color[0]+0.587*f.color[1]+0.114*f.color[2])<128?'#FFF':'#000';
+                    textData += `<text x="${xS + bW/2}" y="${yS + bH/2}" dy=".31em" fill="${txtCol}" font-size="${(bW*gapFac*0.48).toFixed(2)}" text-anchor="middle">${f.id}</text>`;
+                }
+            }
+        }
+    }
+
+    let renderMode = (shapeMode === 'CIRCLE') ? 'geometricPrecision' : (gapVal === 0 ? 'crispEdges' : 'geometricPrecision');
+    let svgHeader = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800" shape-rendering="${renderMode}">`;
+    let content = `<g transform="translate(${tx.toFixed(2)}, ${ty.toFixed(2)})">`;
+    for (let color in pathMap) content += `<path d="${pathMap[color]}" fill="${color}" stroke="none"/>`;
+    if (showNumbers) content += `<g font-family="Arial" font-weight="bold" pointer-events="none">${textData}</g>`;
+    content += `</g></svg>`;
+    
+    const blob = new Blob([svgHeader + content], {type: 'image/svg+xml'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `Pattern_Aligned_${Date.now()}.svg`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 100);
+}
+
+function clearImage(e) {
+    e.stopPropagation(); document.getElementById('imgInput').value = "";
+    rawSourceImg = img = buffer = manualPalette = null; globalOffsetX = 0; globalOffsetY = 0; currentFileType = "";
+    select('#file-name-display').html("上传自定义图 SOURCE"); document.getElementById('clear-img').style.display = 'none';
+}
+
+function initGridPreview() {
+    new p5((p) => {
+        let dragging = false;
+        p.setup = () => p.createCanvas(300, 180).parent('grid-preview-box');
+        p.mousePressed = () => { if (p.mouseX>0 && p.mouseX<p.width && p.mouseY>0 && p.mouseY<p.height) dragging = true; };
+        p.mouseReleased = () => dragging = false;
+        p.draw = () => {
+            if (dragging) { globalOffsetX += (p.mouseX - p.pmouseX); globalOffsetY += (p.mouseY - p.pmouseY); }
+            p.background("#f7f4f0"); p.stroke("#e8e5e0");
+            for(let i=0; i<=p.width; i+=20) p.line(i,0,i,p.height);
+            for(let j=0; j<=p.height; j+=20) p.line(0,j,p.width,j);
+            let d = img || rawSourceImg;
+            if (d) { 
+                p.push(); 
+                p.imageMode(p.CENTER); 
+                p.translate(p.width/2 + globalOffsetX, (p.height/2 + globalOffsetY) - 12); 
+                let scaleW = (p.width * 0.65) / d.width;
+                let scaleH = (p.height * 0.65) / d.height;
+                let scale = Math.min(scaleW, scaleH);
+                p.image(d, 0, 0, d.width * scale, d.height * scale); 
+                p.pop(); 
+            } else {
+                p.noStroke(); p.fill("#8a7d6a"); p.textAlign(p.CENTER, p.TOP); 
+                p.textSize(10); p.textStyle(p.BOLD); 
+                p.text("PREVIEW DRAG", p.width/2, 10);
+            }
+        };
+    });
+}
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
